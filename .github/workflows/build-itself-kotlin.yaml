@@ -32,6 +32,7 @@ on:
         default: |
           caches
           notifications
+          testkit
         required: false
         type: string
     secrets:
