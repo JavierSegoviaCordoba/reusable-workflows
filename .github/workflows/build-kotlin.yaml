@@ -32,6 +32,13 @@ on:
         default: 'on-success'
         required: false
         type: string
+      gradle-home-cache-includes:
+        description: 'Paths within Gradle User Home to cache'
+        default: |
+          caches
+          notifications
+        required: false
+        type: string
       gradle-args:
         description: 'Gradle args for every steps'
         default: ''
@@ -72,6 +79,11 @@ on:
         default: true
         required: false
         type: boolean
+      publish-snapshot-tag-prefixes:
+        description: 'Tag prefixes separated by spaces, `Publish snapshot` step runs once per tag prefix with `-P semver.tagPrefix=<tag prefix>`'
+        default: ''
+        required: false
+        type: string
       gradle-args-publish-snapshot-tag-prefix-two:
         description: 'Gradle args for `Publish snapshot with tag prefix 2` step'
         default: 'null'
@@ -178,6 +190,7 @@ jobs:
           cache-enabled: ${{ inputs.gradle-cache }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-cleanup: ${{ inputs.gradle-cache-cleanup }}
+          gradle-home-cache-includes: ${{ inputs.gradle-home-cache-includes }}
 
       - name: Set up Xcode
         # TODO: Fix watchOS simulator. Disable if not necessary.
@@ -285,6 +298,7 @@ jobs:
           cache-enabled: ${{ inputs.gradle-cache }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-cleanup: ${{ inputs.gradle-cache-cleanup }}
+          gradle-home-cache-includes: ${{ inputs.gradle-home-cache-includes }}
 
       - name: Set up Xcode
         # TODO: Fix watchOS simulator. Disable if not necessary.
@@ -292,7 +306,17 @@ jobs:
         uses: JavierSegoviaCordoba/actions/xcode/setup@main
 
       - name: Publish snapshot
+        if: ${{ inputs.publish-snapshot-tag-prefixes == '' }}
         run: ./gradlew publishToMavenCentral ${{ inputs.gradle-args-publish-snapshot }} ${{ inputs.gradle-args }} -P semver.stage=snapshot --no-configuration-cache -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+
+      - name: Publish snapshot for each tag prefix
+        if: ${{ inputs.publish-snapshot-tag-prefixes != '' }}
+        env:
+          TAG_PREFIXES: ${{ inputs.publish-snapshot-tag-prefixes }}
+        run: |
+          for tagPrefix in $TAG_PREFIXES; do
+            ./gradlew publishToMavenCentral -P semver.tagPrefix=$tagPrefix ${{ inputs.gradle-args-publish-snapshot }} ${{ inputs.gradle-args }} -P semver.stage=snapshot --no-configuration-cache -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+          done
 
       - name: Publish snapshot with tag prefix 2
         if: ${{ inputs.gradle-args-publish-snapshot-tag-prefix-two != 'null' }}
@@ -333,6 +357,7 @@ jobs:
           cache-enabled: ${{ inputs.gradle-cache }}
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-cleanup: ${{ inputs.gradle-cache-cleanup }}
+          gradle-home-cache-includes: ${{ inputs.gradle-home-cache-includes }}
 
       - name: Set semver as output
         id: semver
