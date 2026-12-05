@@ -22,6 +22,11 @@ on:
         default: ''
         required: false
         type: string
+      gradle-args:
+        description: 'Gradle args for all steps except `Run before`'
+        default: ''
+        required: false
+        type: string
       gradle-args-build:
         description: 'Gradle args for `Build` step'
         default: ''
@@ -94,18 +99,18 @@ jobs:
 
       - name: Set Itself version output
         id: semver
-        run: ./gradlew printSemver -P semver.tagPrefix=${{ inputs.tag-prefix }} -P semver.stage=snapshot --githubOutput --no-scan -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+        run: ./gradlew printSemver -P semver.tagPrefix=${{ inputs.tag-prefix }} -P semver.stage=snapshot --githubOutput --no-scan ${{ inputs.gradle-args }} -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
 
       - name: Publish next version to MavenLocal
-        run: ./gradlew publishToMavenLocal -P semver.tagPrefix=${{ inputs.tag-prefix }} -P semver.stage=snapshot --no-scan -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+        run: ./gradlew publishToMavenLocal -P semver.tagPrefix=${{ inputs.tag-prefix }} -P semver.stage=snapshot --no-scan ${{ inputs.gradle-args }} -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
 
       - name: Check format
         continue-on-error: true
         run: |
           itselfVersion=${{ steps.semver.outputs.semver }}
-          ./gradlew checkFormat -P itselfVersion=$itselfVersion -P semver.stage=beta --no-scan -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+          ./gradlew checkFormat -P itselfVersion=$itselfVersion -P semver.stage=beta --no-scan ${{ inputs.gradle-args }} -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
 
       - name: Build
         run: |
           itselfVersion=${{ steps.semver.outputs.semver }}
-          ./gradlew build -P itselfVersion=$itselfVersion -P semver.stage=beta -x checkFormat -x spotlessCheck -x spotlessKotlinCheck ${{ inputs.gradle-args-build }} -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+          ./gradlew build -P itselfVersion=$itselfVersion -P semver.stage=beta -x checkFormat -x spotlessCheck -x spotlessKotlinCheck ${{ inputs.gradle-args }} ${{ inputs.gradle-args-build }} -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
