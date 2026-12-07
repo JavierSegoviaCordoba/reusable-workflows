@@ -58,8 +58,8 @@ jobs:
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
           cache-cleanup: ${{ inputs.gradle-cache-cleanup }}
 
-      - name: Dump API
-        run: ./gradlew dumpApi -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
+      - name: Update Kotlin ABI
+        run: ./gradlew updateKotlinAbi -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
 
       - name: Amend commit and push
         uses: JavierSegoviaCordoba/actions/git/commit@main
