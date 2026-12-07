@@ -233,12 +233,6 @@ jobs:
       - name: Build
         run: ./gradlew build -P semver.tagPrefix=${{ needs.tag-prefix.outputs.tag-prefix }} ${{ inputs.gradle-args }} -P org.jetbrains.dokka.experimental.gradle.pluginMode=V2Enabled
 
-      - name: Publish test reports
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
-        if: success() || failure()
-        with:
-          report_paths: '**/build/test-results/**/TEST-*.xml'
-
       - name: Upload reports
         if: ${{ failure() }}
         uses: JavierSegoviaCordoba/actions/github/upload/artifact@main
